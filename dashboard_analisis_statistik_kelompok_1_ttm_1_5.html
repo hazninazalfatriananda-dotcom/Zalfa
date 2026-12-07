@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Analisis Statistik Kelompok 1 — Kunjungan Objek Wisata (TTM 1–5)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              dark: '#1E163E',
+              indigo: '#4F46E5',
+              gold: '#F59E0B',
+              emerald: '#10B981',
+              bg: '#F8FAFC'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #1E293B; }
+    .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .tab-active { background-color: #4F46E5; color: #FFFFFF; border-color: #4F46E5; }
+    .tab-inactive { background-color: #FFFFFF; color: #475569; border-color: #E2E8F0; }
+    .tab-inactive:hover { background-color: #F1F5F9; color: #1E163E; }
+    #chart-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      background: rgba(30, 22, 62, 0.95);
+      color: #FFFFFF;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      display: none;
+      max-width: 260px;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Global Tooltip -->
+  <div id="chart-tooltip"></div>
+
+  <!-- Toast / Message Box -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-[#1E163E] text-white px-4 py-3 rounded-xl shadow-xl border border-indigo-400/30 flex items-center gap-3 text-sm">
+    <span id="toast-icon" class="text-amber-400 font-bold">ℹ</span>
+    <span id="toast-msg">Pesan</span>
+  </div>
+
+  <!-- HEADER & KONTROL PRESENTASI -->
+  <header class="bg-[#1E163E] text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Kelompok 1 • Pariwisata</span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">Statistika Bisnis &amp; Analitika Data</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight mt-1">
+            Dashboard Analisis Statistik Kelompok 1 — Kunjungan Objek Wisata (TTM 1–5)
+          </h1>
+        </div>
+
+        <!-- Mode Switcher & Rubrik -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-white/10 p-1">
+            <button id="btn-mode-modul" onclick="setViewMode('modul')" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 text-white transition">
+              Navigasi Modul (TTM 1–5)
+            </button>
+            <button id="btn-mode-slide" onclick="setViewMode('slide')" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-200 hover:text-white transition">
+              Mode Slide Presentasi (1–10)
+            </button>
+          </div>
+          <button onclick="openModal('modal-rubrik')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition">
+            Rubrik: 100 Poin
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Status Sumber Data -->
+    <div id="data-status-banner" class="bg-amber-50 border-b border-amber-200 text-amber-950">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2">
+          <span id="status-badge" class="px-2 py-0.5 rounded font-bold bg-amber-500 text-white text-[11px] uppercase tracking-wide">DATA SIMULASI LATIHAN</span>
+          <span id="status-desc" class="font-medium">
+            Dataset Simulasi Latihan (N = 72 objek wisata Jawa Barat sebagai contoh ilustratif). Ganti dengan data resmi BPS/Open Data Anda.
+          </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openModal('modal-import')" class="px-3 py-1.5 rounded-lg bg-[#1E163E] hover:bg-indigo-900 text-white font-semibold text-xs transition shadow-sm">
+            📥 Muat / Tempel Data Asli (CSV/Excel)
+          </button>
+          <button onclick="openModal('modal-metadata')" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold text-xs transition">
+            ⚙ Metadata &amp; μ₀
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PANEL KONTROL SAMPEL (SRS) RINGKAS -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-gradient-to-r from-white to-indigo-50/40">
+      <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+          <span class="text-slate-500">Populasi (N):</span>
+          <strong id="top-N" class="text-[#1E163E]">72</strong>
+        </div>
+        <span class="text-slate-300">|</span>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="text-slate-500">Sampel SRS (n):</span>
+          <strong id="top-n" class="text-emerald-700">30</strong>
+        </div>
+        <span class="text-slate-300">|</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500">Patokan (μ₀):</span>
+          <strong id="top-mu0" class="text-indigo-700">50.000</strong>
+          <span id="top-mu0-tag" class="px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-800 font-semibold">Asumsi Latihan</span>
+        </div>
+        <span class="text-slate-300">|</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500">Periode:</span>
+          <strong id="top-periode" class="text-slate-700">2023 (Seragam)</strong>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+          Seed SRS:
+          <input id="srs-seed-input" type="number" value="202501" class="w-24 px-2 py-1 text-xs border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 outline-none bg-white font-mono" />
+        </label>
+        <button onclick="runSRS(true)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">
+          🎲 Acak Ulang 30 Sampel
+        </button>
+        <button onclick="exportSampleCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm">
+          ⬇ Ekspor CSV 30 Sampel
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- NAVIGASI MODUL ATAU SLIDE -->
+  <nav class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <!-- Navigasi Mode Modul -->
+    <div id="nav-modul" class="flex flex-wrap gap-2">
+      <button onclick="switchTab('ttm1')" data-tab="ttm1" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition tab-active">
+        TTM 1: Pengantar &amp; Populasi
+      </button>
+      <button onclick="switchTab('ttm2')" data-tab="ttm2" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition tab-inactive">
+        TTM 2: Statistik Deskriptif
+      </button>
+      <button onclick="switchTab('ttm3')" data-tab="ttm3" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition tab-inactive">
+        TTM 3: Normal &amp; Sampling
+      </button>
+      <button onclick="switchTab('ttm4')" data-tab="ttm4" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition tab-inactive">
+        TTM 4: Estimasi &amp; CI 95%
+      </button>
+      <button onclick="switchTab('ttm5')" data-tab="ttm5" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition tab-inactive">
+        TTM 5: Uji Hipotesis (t-test)
+      </button>
+      <button onclick="switchTab('data')" data-tab="data" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition tab-inactive">
+        📊 Eksplorasi Data Mentah
+      </button>
+    </div>
+
+    <!-- Navigasi Mode Slide Presentasi (1-10) -->
+    <div id="nav-slide" class="hidden flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <span class="text-xs font-bold text-[#1E163E] shrink-0 mr-1">Slide:</span>
+        <div id="slide-pills" class="flex items-center gap-1.5"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="prevSlide()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">◀ Sebelumnya</button>
+        <span id="slide-counter" class="text-xs font-bold text-indigo-700 px-2">1 / 10</span>
+        <button onclick="nextSlide()" class="px-3 py-1.5 rounded-lg bg-[#1E163E] text-white text-xs font-semibold hover:bg-indigo-900">Berikutnya ▶</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- KONTEN UTAMA -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1">
+
+    <!-- ==================== TTM 1: PENGANTAR, MASALAH & POPULASI ==================== -->
+    <section id="panel-ttm1" class="space-y-5">
+      <div class="card p-5 border-l-4 border-l-[#4F46E5]">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Tatap Muka 1 • Bobot Rubrik: 15 Poin</span>
+            <h2 class="text-xl font-bold text-[#1E163E] mt-0.5">Perumusan Masalah, Populasi, Unit Analisis &amp; Etika Data</h2>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold self-start">Konteks: Pariwisata — Kunjungan Objek Wisata</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="card p-4">
+          <h3 class="text-sm font-bold text-[#1E163E] flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">1</span>
+            Masalah Bisnis
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Pengelola dan dinas pariwisata perlu mengevaluasi apakah tingkat kunjungan wisatawan ke objek wisata yang dikelola daerah telah mencapai target/patokan operasional (<strong id="ttm1-mu0">50.000</strong> kunjungan/tahun) sebagai dasar alokasi anggaran promosi dan fasilitas.
+          </p>
+        </div>
+
+        <div class="card p-4">
+          <h3 class="text-sm font-bold text-[#1E163E] flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">2</span>
+            Pertanyaan Statistik
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            "Apakah rata-rata jumlah kunjungan per objek wisata (<span class="font-mono font-semibold">μ</span>) pada tahun pengamatan berbeda secara signifikan dari nilai patokan <span class="font-mono font-semibold">μ₀</span>?"<br/>
+            <span class="inline-block mt-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">Metode: Uji t Satu Sampel (σ tidak diketahui)</span>
+          </p>
+        </div>
+
+        <div class="card p-4">
+          <h3 class="text-sm font-bold text-[#1E163E] flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">3</span>
+            Jenis Analitika
+          </h3>
+          <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5">
+            <li>• <strong>Deskriptif:</strong> Meringkas sebaran kunjungan 30 sampel (mean, median, SD, IQR).</li>
+            <li>• <strong>Diagnostik:</strong> Mengidentifikasi objek wisata ekstrem (outlier) &amp; variasi antarkategori.</li>
+            <li>• <strong>Inferensial:</strong> Mengestimasi parameter populasi (CI 95%) &amp; menguji hipotesis terhadap μ₀.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Populasi, Unit, Skala, Metadata -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#1E163E] border-b border-slate-100 pb-2">Definisi Operasional &amp; Struktur Data</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="text-slate-500 text-xs">Populasi Sasaran (N)</div>
+              <div class="font-bold text-[#1E163E] mt-0.5"><span id="ttm1-N">72</span> Objek Wisata Unik</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Periode seragam: <span id="ttm1-periode">2023</span></div>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="text-slate-500 text-xs">Unit Analisis</div>
+              <div class="font-bold text-[#1E163E] mt-0.5">1 Baris = 1 Objek Wisata</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Bukan individu wisatawan / bukan total</div>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="text-slate-500 text-xs">Variabel &amp; Skala Pengukuran</div>
+              <div class="font-bold text-[#1E163E] mt-0.5">Jumlah Kunjungan (Rasio)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Jarak bermakna, nol mutlak (0 kunjungan)</div>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="text-slate-500 text-xs">Parameter vs Statistik</div>
+              <div class="font-bold text-[#1E163E] mt-0.5">μ (Populasi) vs x̄ (Sampel)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Sampel acak n = <span id="ttm1-n">30</span> unit</div>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-indigo-50/70 border border-indigo-100 text-xs text-slate-700">
+            <strong>Sumber Data Aktif:</strong> <span id="ttm1-sumber">Simulasi Latihan Kelompok 1 (Mengacu struktur Open Data Pariwisata Jawa Barat)</span> •
+            <strong>URL:</strong> <span id="ttm1-url" class="underline text-indigo-700 break-all">https://opendata.jabarprov.go.id</span>
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#1E163E] border-b border-slate-100 pb-2">Checklist Etika Data &amp; Batas Kesimpulan (TTM 1)</h3>
+          <div class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+            <label class="flex items-start gap-2.5">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600 rounded" />
+              <span><strong>Kejujuran Sumber &amp; Transparansi:</strong> Mencatat lembaga sumber, tahun seragam, dan tidak menambah angka fiktif atau menggabungkan beberapa tahun sebagai observasi independen.</span>
+            </label>
+            <label class="flex items-start gap-2.5">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600 rounded" />
+              <span><strong>Variasi Sampling:</strong> Nilai rata-rata sampel (<span class="font-mono">x̄</span>) dapat berbeda antar-pengacakan tanpa ada kesalahan prosedur.</span>
+            </label>
+            <label class="flex items-start gap-2.5">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600 rounded" />
+              <span><strong>Bias Seleksi &amp; Cakupan:</strong> Hanya objek wisata yang tercatat dalam kerangka data yang memiliki peluang terpilih.</span>
+            </label>
+            <label class="flex items-start gap-2.5">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600 rounded" />
+              <span><strong>Bukan Sebab-Akibat:</strong> Perbedaan kunjungan antarkategori atau terhadap patokan tidak membuktikan hubungan kausalitas.</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TTM 2: STATISTIK DESKRIPTIF & GRAFIK ==================== -->
+    <section id="panel-ttm2" class="hidden space-y-5">
+      <div class="card p-5 border-l-4 border-l-[#F59E0B]">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Tatap Muka 2 • Bobot Rubrik: 15 Poin</span>
+        <h2 class="text-xl font-bold text-[#1E163E] mt-0.5">Ukuran Pemusatan, Penyebaran, Outlier &amp; Visualisasi Data</h2>
+      </div>
+
+      <!-- Grid Metrik Lengkap -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Ukuran Sampel (n)</div>
+          <div id="m-n" class="text-xl font-extrabold text-[#1E163E] mt-1">30</div>
+          <div class="text-[11px] text-slate-400">SRS tanpa pengembalian</div>
+        </div>
+        <div class="card p-3.5 border-t-2 border-t-indigo-600">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Mean (x̄)</div>
+          <div id="m-mean" class="text-xl font-extrabold text-indigo-700 mt-1">-</div>
+          <div class="text-[11px] text-slate-400">Terhubung dengan total</div>
+        </div>
+        <div class="card p-3.5 border-t-2 border-t-emerald-500">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Median (Q2)</div>
+          <div id="m-median" class="text-xl font-extrabold text-emerald-700 mt-1">-</div>
+          <div class="text-[11px] text-slate-400">Tahan nilai ekstrem</div>
+        </div>
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Kategori Dominan</div>
+          <div id="m-modus" class="text-base font-extrabold text-[#1E163E] mt-1 truncate">-</div>
+          <div id="m-modus-sub" class="text-[11px] text-slate-400">Modus kategori</div>
+        </div>
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Simpangan Baku (s)</div>
+          <div id="m-sd" class="text-xl font-extrabold text-[#1E163E] mt-1">-</div>
+          <div id="m-cv" class="text-[11px] text-amber-600 font-semibold">CV: -%</div>
+        </div>
+
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Minimum</div>
+          <div id="m-min" class="text-lg font-bold text-slate-800 mt-1">-</div>
+        </div>
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Maksimum</div>
+          <div id="m-max" class="text-lg font-bold text-slate-800 mt-1">-</div>
+        </div>
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Rentang (R) &amp; IQR</div>
+          <div id="m-range" class="text-sm font-bold text-slate-800 mt-1">-</div>
+          <div id="m-iqr" class="text-[11px] text-slate-500">IQR: - (Q1–Q3)</div>
+        </div>
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Varians Sampel (s²)</div>
+          <div id="m-var" class="text-sm font-bold text-slate-800 mt-1">-</div>
+        </div>
+        <div class="card p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Skewness &amp; Kurtosis</div>
+          <div id="m-skew" class="text-sm font-bold text-slate-800 mt-1">Skew: -</div>
+          <div id="m-kurt" class="text-[11px] text-slate-500">Ex. Kurt: -</div>
+        </div>
+      </div>
+
+      <!-- Grafik Histogram & Boxplot -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-[#1E163E]">Histogram Distribusi Frekuensi + Kurva Normal</h3>
+              <p class="text-xs text-slate-500">Arahkan kursor ke batang untuk melihat detail rentang &amp; frekuensi</p>
+            </div>
+            <label class="text-xs font-medium text-slate-600 flex items-center gap-2">
+              Bin: <span id="bin-val" class="font-bold text-indigo-700">7</span>
+              <input id="bin-slider" type="range" min="4" max="12" value="7" oninput="renderHistogram()" class="w-24 accent-indigo-600" />
+            </label>
+          </div>
+          <div id="histogram-container" class="w-full overflow-hidden"></div>
+        </div>
+
+        <div class="card p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-[#1E163E]">Boxplot Horizontal &amp; Deteksi Outlier (Tukey 1.5×IQR)</h3>
+            <p class="text-xs text-slate-500 mb-3">Menampilkan Q1, Median, Q3, Mean (◆), Whisker, dan titik Outlier (●)</p>
+            <div id="boxplot-container" class="w-full overflow-hidden"></div>
+          </div>
+
+          <!-- Panel Pengaruh Nilai Ekstrem -->
+          <div class="mt-4 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-amber-900">🔍 Analisis Pengaruh Nilai Ekstrem (Outlier)</span>
+              <span id="outlier-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">0 Outlier</span>
+            </div>
+            <div id="outlier-comparison" class="text-xs text-slate-700 space-y-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TTM 3: DISTRIBUSI NORMAL & SAMPLING ==================== -->
+    <section id="panel-ttm3" class="hidden space-y-5">
+      <div class="card p-5 border-l-4 border-l-[#10B981]">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Tatap Muka 3 • Bobot Rubrik: 15 Poin</span>
+        <h2 class="text-xl font-bold text-[#1E163E] mt-0.5">Distribusi Normal, Skor Z, Sebaran Individu vs Estimator &amp; Simulasi CLT</h2>
+      </div>
+
+      <!-- Simulator Kurva Normal Interaktif -->
+      <div class="card p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-[#1E163E]">Simulator Kurva Normal Interaktif &amp; Kalkulator Skor Z</h3>
+            <p class="text-xs text-slate-500">Hitung luas di bawah kurva normal kumulatif Φ(z) dan uji Aturan Empiris 68–95–99,7%</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="syncNormalWithSample()" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-xs font-semibold transition">
+              🔄 Sinkronkan dengan Statistik Sampel
+            </button>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer">
+              <input id="toggle-empirical" type="checkbox" checked onchange="renderNormalSim()" class="accent-indigo-600" />
+              Overlay 68–95–99,7%
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Kontrol -->
+          <div class="lg:col-span-4 space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div>
+              <label class="text-xs font-semibold text-slate-700 flex justify-between">
+                <span>Mean (μ):</span>
+                <span id="sim-mu-label" class="font-mono text-indigo-700 font-bold">50.000</span>
+              </label>
+              <input id="sim-mu" type="range" min="10000" max="150000" step="1000" value="50000" oninput="renderNormalSim()" class="w-full accent-indigo-600 mt-1" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-700 flex justify-between">
+                <span>Simpangan Baku (σ):</span>
+                <span id="sim-sigma-label" class="font-mono text-indigo-700 font-bold">20.000</span>
+              </label>
+              <input id="sim-sigma" type="range" min="2000" max="80000" step="500" value="20000" oninput="renderNormalSim()" class="w-full accent-indigo-600 mt-1" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-700 block mb-1">Mode Peluang:</label>
+              <select id="sim-mode" onchange="toggleSimB()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold">
+                <option value="lt">P(X &lt; a) — Luas Kiri</option>
+                <option value="gt">P(X &gt; a) — Luas Kanan</option>
+                <option value="between">P(a ≤ X ≤ b) — Rentang Tengah</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold text-slate-700 block mb-1">Batas a:</label>
+                <input id="sim-a" type="number" value="60000" oninput="renderNormalSim()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-mono" />
+              </div>
+              <div id="sim-b-wrap" class="hidden">
+                <label class="text-xs font-semibold text-slate-700 block mb-1">Batas b:</label>
+                <input id="sim-b" type="number" value="80000" oninput="renderNormalSim()" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-mono" />
+              </div>
+            </div>
+
+            <!-- Hasil Kalkulasi Z & Peluang -->
+            <div class="p-3 rounded-lg bg-[#1E163E] text-white space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300">Skor Z:</span>
+                <span id="sim-z-out" class="font-mono font-bold text-amber-300">Z = 0,50</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-slate-300">Peluang Φ(z):</span>
+                <span id="sim-p-out" class="font-mono font-extrabold text-emerald-400">0,6915 (69,15%)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grafik Kurva Normal -->
+          <div class="lg:col-span-8">
+            <div id="normal-sim-container" class="w-full overflow-hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Perbandingan SD vs SE & Simulator CLT -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-[#1E163E]">Sebaran Individu (SD = s) vs Sebaran Rata-Rata Sampel (SE = s/√n)</h3>
+          <p class="text-xs text-slate-500 mb-3">SE jauh lebih sempit daripada SD karena mengukur variasi antar-sampel, bukan antar-objek wisata.</p>
+          <div id="sd-vs-se-container" class="w-full overflow-hidden"></div>
+          <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
+            <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-100">
+              <span class="text-slate-500">SD Sampel (s):</span>
+              <div id="ttm3-sd" class="font-bold text-indigo-800 text-sm">-</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-100">
+              <span class="text-slate-500">Standard Error (SE = s/√30):</span>
+              <div id="ttm3-se" class="font-bold text-emerald-800 text-sm">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulator CLT -->
+        <div class="card p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-[#1E163E]">Simulator Teorema Limit Pusat (CLT)</h3>
+              <p class="text-xs text-slate-500">Resampling tanpa pengembalian dari kerangka populasi (N=<span id="clt-N">72</span>)</p>
+            </div>
+            <button onclick="runCLTSimulation()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm">
+              ▶ Jalankan Simulasi CLT
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-3 mb-3 text-xs">
+            <label class="flex items-center gap-1.5 font-medium">
+              Ukuran Sampel (n):
+              <select id="clt-n" class="px-2 py-1 border border-slate-300 rounded-md bg-white font-semibold">
+                <option value="5">n = 5</option>
+                <option value="15">n = 15</option>
+                <option value="30" selected>n = 30</option>
+                <option value="50">n = 50</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 font-medium">
+              Pengulangan:
+              <select id="clt-reps" class="px-2 py-1 border border-slate-300 rounded-md bg-white font-semibold">
+                <option value="1000" selected>1.000 kali</option>
+                <option value="5000">5.000 kali</option>
+                <option value="10000">10.000 kali</option>
+              </select>
+            </label>
+          </div>
+          <div id="clt-container" class="w-full overflow-hidden"></div>
+          <div id="clt-summary" class="mt-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+            Klik <strong>Jalankan Simulasi CLT</strong> untuk melihat distribusi rata-rata sampel mendekati kurva normal.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TTM 4: TEKNIK SAMPLING & ESTIMASI CI ==================== -->
+    <section id="panel-ttm4" class="hidden space-y-5">
+      <div class="card p-5 border-l-4 border-l-indigo-600">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Tatap Muka 4 • Bobot Rubrik: 20 Poin</span>
+        <h2 class="text-xl font-bold text-[#1E163E] mt-0.5">Desain Sampling Probabilitas (SRS) &amp; Interval Kepercayaan (CI)</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Ringkasan Desain Sampling -->
+        <div class="lg:col-span-5 card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#1E163E] border-b border-slate-100 pb-2">Evaluasi Desain Sampling Probabilitas</h3>
+          <div class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span>Teknik Sampling:</span>
+              <strong class="text-[#1E163E]">Acak Sederhana (SRS)</strong>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span>Pengembalian:</span>
+              <strong class="text-[#1E163E]">Tanpa Pengembalian</strong>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span>Fraksi Sampling (n / N):</span>
+              <strong id="ttm4-fraction" class="text-indigo-700">30 / 72 (41,67%)</strong>
+            </div>
+            <div class="flex justify-between py-1 border-b border-slate-100">
+              <span>Seed Pengacakan:</span>
+              <strong id="ttm4-seed" class="font-mono text-slate-800">202501</strong>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+            <div class="font-bold text-slate-800">Potensi Bias yang Diperiksa:</div>
+            <p>• <strong>Bias Cakupan:</strong> Objek wisata kecil/tidak terdaftar di dinas tidak masuk kerangka.</p>
+            <p>• <strong>Bias Seleksi:</strong> Dihindari dengan pengacakan berbasis seed (bukan pilih manual).</p>
+            <p>• <strong>Bias Nonrespons:</strong> Tidak berlaku pada data sekunder resmi yang lengkap, namun perlu cek nilai kosong (missing).</p>
+          </div>
+        </div>
+
+        <!-- Kalkulator & Visualisasi CI -->
+        <div class="lg:col-span-7 card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-[#1E163E]">Interval Kepercayaan Rata-Rata (Distribusi t, df = n - 1)</h3>
+              <p class="text-xs text-slate-500">Rumus: x̄ ± t* · (s / √n) karena σ populasi tidak diketahui</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+              <button onclick="setConfLevel(0.90)" id="ci-btn-90" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600">90%</button>
+              <button onclick="setConfLevel(0.95)" id="ci-btn-95" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-indigo-600 text-white">95%</button>
+              <button onclick="setConfLevel(0.99)" id="ci-btn-99" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600">99%</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-slate-500">Nilai Kritis (t*)</div>
+              <div id="ci-tstar" class="text-base font-bold text-[#1E163E] mt-0.5">-</div>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-slate-500">Standard Error (SE)</div>
+              <div id="ci-se" class="text-base font-bold text-[#1E163E] mt-0.5">-</div>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-slate-500">Margin of Error (E)</div>
+              <div id="ci-moe" class="text-base font-bold text-amber-600 mt-0.5">-</div>
+            </div>
+            <div class="p-3 rounded-lg bg-indigo-50 border border-indigo-200">
+              <div class="text-indigo-700 font-semibold">Rentang CI</div>
+              <div id="ci-range" class="text-xs font-extrabold text-indigo-900 mt-1">-</div>
+            </div>
+          </div>
+
+          <!-- Visualisasi Garis Rentang CI -->
+          <div id="ci-chart-container" class="w-full overflow-hidden"></div>
+
+          <div id="ci-interpretation" class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TTM 5: PENGUJIAN HIPOTESIS SATU SAMPEL ==================== -->
+    <section id="panel-ttm5" class="hidden space-y-5">
+      <div class="card p-5 border-l-4 border-l-rose-600">
+        <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Tatap Muka 5 • Bobot Rubrik: 20 Poin (+5 Poin Keputusan)</span>
+        <h2 class="text-xl font-bold text-[#1E163E] mt-0.5">Pengujian Hipotesis Satu Sampel (Student's t-test) &amp; Keputusan Bisnis</h2>
+      </div>
+
+      <!-- Kontrol Uji -->
+      <div class="card p-4 bg-slate-50/80">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Nilai Pembanding (μ₀):</label>
+            <input id="hyp-mu0" type="number" value="50000" oninput="syncMu0FromHyp()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-mono font-bold text-indigo-700" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Arah Hipotesis (H₁):</label>
+            <select id="hyp-tail" onchange="updateHypothesis()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold">
+              <option value="two">Dua Arah (H₁: μ ≠ μ₀)</option>
+              <option value="right">Satu Arah Kanan (H₁: μ &gt; μ₀)</option>
+              <option value="left">Satu Arah Kiri (H₁: μ &lt; μ₀)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700 block mb-1">Taraf Signifikansi (α):</label>
+            <select id="hyp-alpha" onchange="updateHypothesis()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-semibold">
+              <option value="0.01">α = 0,01 (1%)</option>
+              <option value="0.05" selected>α = 0,05 (5%)</option>
+              <option value="0.10">α = 0,10 (10%)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hasil Uji & Grafik Distribusi t -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 space-y-3">
+          <div class="card p-4 space-y-2.5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Rumusan Hipotesis</div>
+            <div id="hyp-h0-text" class="text-sm font-mono font-semibold text-slate-800 bg-slate-100 px-3 py-1.5 rounded-lg">H₀: μ = 50.000</div>
+            <div id="hyp-h1-text" class="text-sm font-mono font-semibold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg">H₁: μ ≠ 50.000</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="card p-3.5">
+              <div class="text-[11px] text-slate-500 font-semibold">t-hitung (df = <span id="hyp-df">29</span>)</div>
+              <div id="hyp-tstat" class="text-xl font-extrabold text-[#1E163E] mt-0.5">-</div>
+            </div>
+            <div class="card p-3.5">
+              <div class="text-[11px] text-slate-500 font-semibold">Nilai p (p-value)</div>
+              <div id="hyp-pval" class="text-xl font-extrabold text-indigo-700 mt-0.5">-</div>
+            </div>
+            <div class="card p-3.5">
+              <div class="text-[11px] text-slate-500 font-semibold">Cohen's d (Efek)</div>
+              <div id="hyp-cohen" class="text-lg font-bold text-slate-800 mt-0.5">-</div>
+            </div>
+            <div class="card p-3.5">
+              <div class="text-[11px] text-slate-500 font-semibold">Selisih vs μ₀</div>
+              <div id="hyp-diff-pct" class="text-lg font-bold text-slate-800 mt-0.5">-</div>
+            </div>
+          </div>
+
+          <div id="hyp-decision-box" class="card p-4 border-2">
+            <div class="text-xs font-bold uppercase tracking-wider">Keputusan Statistik</div>
+            <div id="hyp-decision-title" class="text-lg font-extrabold mt-1">-</div>
+            <p id="hyp-decision-desc" class="text-xs mt-1"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 card p-5">
+          <h3 class="text-sm font-bold text-[#1E163E]">Kurva Distribusi t (df = 29) &amp; Daerah Penolakan (α)</h3>
+          <p class="text-xs text-slate-500 mb-3">Arsiran merah menunjukkan daerah penolakan H₀; garis vertikal menunjukkan posisi t-hitung.</p>
+          <div id="ttest-chart-container" class="w-full overflow-hidden"></div>
+        </div>
+      </div>
+
+      <!-- Matriks Risiko & Pelaporan Baku -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-[#1E163E] mb-3">Matriks Risiko Kesalahan Keputusan (Konteks Pariwisata)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700">
+                  <th class="p-2.5 border border-slate-200 text-left">Kondisi Sebenarnya</th>
+                  <th class="p-2.5 border border-slate-200 text-left">Tolak H₀</th>
+                  <th class="p-2.5 border border-slate-200 text-left">Gagal Menolak H₀</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">H₀ Benar</td>
+                  <td class="p-2.5 border border-slate-200 bg-rose-50/60 text-rose-900">
+                    <strong>Kesalahan Tipe I (α)</strong><br/>Mengubah kebijakan/anggaran promosi padahal kinerja sebenarnya sesuai patokan.
+                  </td>
+                  <td class="p-2.5 border border-slate-200 bg-emerald-50/50 text-emerald-900">
+                    <strong>Keputusan Benar (1 - α)</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">H₁ Benar</td>
+                  <td class="p-2.5 border border-slate-200 bg-emerald-50/50 text-emerald-900">
+                    <strong>Keputusan Benar (Daya Uji 1 - β)</strong>
+                  </td>
+                  <td class="p-2.5 border border-slate-200 bg-amber-50/60 text-amber-900">
+                    <strong>Kesalahan Tipe II (β)</strong><br/>Gagal mendeteksi penyimpangan kunjungan yang sebenarnya terjadi; perbaikan tertunda.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <h3 class="text-sm font-bold text-[#1E163E]">Template Pelaporan Baku (Gaya TM 5) &amp; Signifikansi Praktis</h3>
+          <div id="hyp-report-template" class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">
+          </div>
+          <div id="hyp-practical-note" class="text-xs text-slate-600 leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EKSPLORASI DATA MENTAH ==================== -->
+    <section id="panel-data" class="hidden space-y-4">
+      <div class="card p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-[#1E163E]">Eksplorasi Data Mentah &amp; Log Pengacakan (SRS)</h2>
+            <p class="text-xs text-slate-500">Periksa kerangka populasi, 30 sampel terpilih, penanda outlier, dan langkah pengacakan.</p>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1">
+            <button onclick="switchDataSubTab('full')" id="subtab-full" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#1E163E] shadow-sm">
+              Kerangka Lengkap (<span id="subtab-N-count">72</span>)
+            </button>
+            <button onclick="switchDataSubTab('sample')" id="subtab-sample" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600">
+              30 Sampel Terpilih
+            </button>
+            <button onclick="switchDataSubTab('log')" id="subtab-log" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600">
+              Log Pengacakan
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Pencarian -->
+        <div id="data-controls" class="flex flex-wrap items-center gap-2.5 mb-4">
+          <input id="search-data" type="text" placeholder="Cari ID, nama objek wisata, atau kab/kota..." oninput="renderDataTable()" class="flex-1 min-w-[200px] px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <select id="filter-kategori" onchange="renderDataTable()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select id="sort-data" onchange="renderDataTable()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="id-asc">Urut: ID (A–Z)</option>
+            <option value="val-desc">Kunjungan: Tertinggi</option>
+            <option value="val-asc">Kunjungan: Terendah</option>
+          </select>
+        </div>
+
+        <!-- Tabel Data -->
+        <div id="data-table-wrap" class="overflow-x-auto border border-slate-200 rounded-xl max-h-[460px]">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10">
+              <tr>
+                <th class="p-2.5 border-b border-slate-200">ID</th>
+                <th class="p-2.5 border-b border-slate-200">Nama Objek Wisata</th>
+                <th class="p-2.5 border-b border-slate-200">Kabupaten/Kota</th>
+                <th class="p-2.5 border-b border-slate-200">Kategori</th>
+                <th class="p-2.5 border-b border-slate-200 text-right">Jumlah Kunjungan</th>
+                <th class="p-2.5 border-b border-slate-200 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="data-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Log Pengacakan -->
+        <div id="data-log-wrap" class="hidden space-y-3">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+            <div class="font-bold text-[#1E163E] text-sm">Prosedur Simple Random Sampling (SRS) Tanpa Pengembalian</div>
+            <p id="log-summary" class="text-slate-600"></p>
+            <div class="font-semibold text-slate-700 mt-2">Daftar 30 ID Terpilih (Urutan Pengacakan):</div>
+            <div id="log-ids" class="p-3 bg-white border border-slate-200 rounded-lg font-mono text-[11px] text-indigo-800 break-all"></div>
+            <button onclick="copySelectedIDs()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold text-xs hover:bg-indigo-700 transition">
+              📋 Salin Daftar 30 ID
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL IMPOR DATA (CSV / EXCEL PASTE) ==================== -->
+  <div id="modal-import" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#1E163E]">Muat / Tempel Data Asli (CSV atau Copy-Paste Excel)</h3>
+        <button onclick="closeModal('modal-import')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">1. Unggah File .CSV (Opsional):</label>
+          <input id="csv-file-input" type="file" accept=".csv,.txt" onchange="handleCSVFile(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">2. Atau Tempel Data Langsung dari Excel / Tabel Web (Auto-detect koma, titik koma, atau tab):</label>
+          <textarea id="raw-paste-input" rows="5" placeholder="ID,Nama_Objek,Kabupaten,Kategori,Kunjungan&#10;OW-01,Kawah Putih,Bandung,Alam,125000&#10;..." class="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        </div>
+        <button onclick="parseRawInput()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-900">
+          🔍 Deteksi Kolom
+        </button>
+
+        <!-- Pemetaan Kolom -->
+        <div id="column-mapper" class="hidden p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+          <div class="font-bold text-indigo-900">Pemetaan Kolom (Baris valid terdeteksi: <span id="detected-rows-count">0</span>)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div><label class="block text-[11px] font-semibold">Kolom ID:</label><select id="map-id" class="w-full p-1.5 border rounded bg-white"></select></div>
+            <div><label class="block text-[11px] font-semibold">Nama Objek:</label><select id="map-name" class="w-full p-1.5 border rounded bg-white"></select></div>
+            <div><label class="block text-[11px] font-semibold">Kabupaten/Kota:</label><select id="map-kab" class="w-full p-1.5 border rounded bg-white"></select></div>
+            <div><label class="block text-[11px] font-semibold">Kategori:</label><select id="map-kat" class="w-full p-1.5 border rounded bg-white"></select></div>
+            <div><label class="block text-[11px] font-semibold">Jumlah Kunjungan:</label><select id="map-val" class="w-full p-1.5 border rounded bg-white"></select></div>
+          </div>
+          <button onclick="applyImportedData()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+            ✅ Terapkan Data &amp; Acak 30 Sampel Baru
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL METADATA RESMI ==================== -->
+  <div id="modal-metadata" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#1E163E]">Metadata Sumber Data &amp; Nilai Pembanding (μ₀)</h3>
+        <button onclick="closeModal('modal-metadata')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div><label class="font-semibold block mb-1">Lembaga Sumber:</label><input id="meta-lembaga" type="text" class="w-full p-2 border rounded-lg" value="Simulasi Latihan Kelompok 1 (BPS / Open Data Jabar)" /></div>
+        <div><label class="font-semibold block mb-1">Judul Dataset:</label><input id="meta-judul" type="text" class="w-full p-2 border rounded-lg" value="Jumlah Kunjungan Wisatawan ke Objek Wisata" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="font-semibold block mb-1">Tahun/Periode Seragam:</label><input id="meta-tahun" type="text" class="w-full p-2 border rounded-lg" value="2023" /></div>
+          <div><label class="font-semibold block mb-1">Tanggal Akses:</label><input id="meta-akses" type="text" class="w-full p-2 border rounded-lg" value="2026-12-07" /></div>
+        </div>
+        <div><label class="font-semibold block mb-1">URL Langsung:</label><input id="meta-url" type="text" class="w-full p-2 border rounded-lg" value="https://opendata.jabarprov.go.id" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="font-semibold block mb-1">Nilai Pembanding (μ₀):</label><input id="meta-mu0" type="number" class="w-full p-2 border rounded-lg font-mono" value="50000" /></div>
+          <div>
+            <label class="font-semibold block mb-1">Status Patokan μ₀:</label>
+            <select id="meta-mu0-tag" class="w-full p-2 border rounded-lg bg-white">
+              <option value="Asumsi Latihan">Asumsi Latihan</option>
+              <option value="Patokan Resmi">Patokan Resmi</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="saveMetadata()" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Simpan Metadata</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RUBRIK PENILAIAN ==================== -->
+  <div id="modal-rubrik" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#1E163E]">Rubrik Penilaian Proyek Pertemuan 6 (100 Poin)</h3>
+        <button onclick="closeModal('modal-rubrik')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <table class="w-full text-xs border-collapse">
+        <thead><tr class="bg-slate-100"><th class="p-2 text-left border">Aspek Penilaian</th><th class="p-2 text-right border">Bobot</th></tr></thead>
+        <tbody>
+          <tr><td class="p-2 border">Mutu sumber internet, keterlacakan &amp; ketepatan populasi (TTM 1)</td><td class="p-2 border text-right font-bold">15</td></tr>
+          <tr><td class="p-2 border">Statistik deskriptif, grafik &amp; pemahaman variabel (TTM 2)</td><td class="p-2 border text-right font-bold">15</td></tr>
+          <tr><td class="p-2 border">Distribusi, outlier, standard error &amp; asumsi (TTM 3)</td><td class="p-2 border text-right font-bold">15</td></tr>
+          <tr><td class="p-2 border">Pengacakan, estimasi titik &amp; interval kepercayaan (TTM 4)</td><td class="p-2 border text-right font-bold">20</td></tr>
+          <tr><td class="p-2 border">Hipotesis, metode uji tepat &amp; interpretasi nilai p (TTM 5)</td><td class="p-2 border text-right font-bold">20</td></tr>
+          <tr><td class="p-2 border">Kesimpulan bisnis, kejujuran batas inferensi &amp; rekomendasi</td><td class="p-2 border text-right font-bold">5</td></tr>
+          <tr><td class="p-2 border">Presentasi, kerja sama &amp; kemampuan tanya jawab</td><td class="p-2 border text-right font-bold">10</td></tr>
+          <tr class="bg-indigo-50 font-bold text-indigo-900"><td class="p-2 border">TOTAL</td><td class="p-2 border text-right">100</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. STATE & DATASET SIMULASI LATIHAN (N = 72 OBJEK WISATA JAWA BARAT)
+    // =========================================================================
+    const KABUPATEN_LIST = ["Kab. Bandung", "Kab. Bogor", "Kab. Garut", "Kab. Pangandaran", "Kab. Kuningan", "Kab. Sukabumi", "Kota Bandung", "Kab. Subang", "Kab. Purwakarta", "Kab. Cianjur", "Kab. Sumedang", "Kab. Majalengka"];
+    const KATEGORI_LIST = ["Wisata Alam", "Wisata Budaya", "Wisata Buatan", "Wisata Bahari"];
+    const NAMA_PREFIX = ["Kawah", "Curug", "Pantai", "Taman", "Situ", "Bukit", "Gunung", "Kampung", "Museum", "Danau", "Air Panas", "Hutan Pinus"];
+    const NAMA_SUFFIX = ["Putih", "Cikaso", "Pangandaran", "Nusantara", "Patenggang", "Moko", "Papandayan", "Naga", "Geologi", "Cileunca", "Ciater", "Lembang"];
+
+    function generateDefaultDataset() {
+      // Menggunakan PRNG deterministik agar dataset awal konsisten
+      let s = 123456;
+      const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+      const data = [];
+      for (let i = 1; i <= 72; i++) {
+        const id = `OW-${String(i).padStart(3, '0')}`;
+        const kab = KABUPATEN_LIST[i % KABUPATEN_LIST.length];
+        const kat = KATEGORI_LIST[(i + Math.floor(rand() * 2)) % KATEGORI_LIST.length];
+        const nama = `${NAMA_PREFIX[(i - 1) % NAMA_PREFIX.length]} ${NAMA_SUFFIX[Math.floor(i / 6) % NAMA_SUFFIX.length]} #${i}`;
+        // Distribusi kunjungan realistis (mayoritas 18rb - 85rb, beberapa objek populer > 130rb)
+        let val = Math.round(18000 + rand() * 65000 + (rand() > 0.88 ? 65000 + rand() * 45000 : 0));
+        data.push({ id, nama, kab, kat, val });
+      }
+      return data;
+    }
+
+    let state = {
+      isSimulated: true,
+      population: generateDefaultDataset(),
+      sample: [],
+      selectedIds: [],
+      seed: 202501,
+      mu0: 50000,
+      mu0Tag: "Asumsi Latihan",
+      confLevel: 0.95,
+      viewMode: "modul", // 'modul' | 'slide'
+      activeTab: "ttm1",
+      currentSlide: 1,
+      dataSubTab: "full",
+      stats: null,
+      parsedRawRows: []
+    };
+
+    const SLIDES_CONFIG = [
+      { num: 1, title: "Judul & Sumber Data", tab: "ttm1" },
+      { num: 2, title: "Masalah Bisnis & Definisi", tab: "ttm1" },
+      { num: 3, title: "Populasi, Kerangka & Sampel", tab: "ttm1" },
+      { num: 4, title: "Statistik Deskriptif", tab: "ttm2" },
+      { num: 5, title: "Grafik & Distribusi", tab: "ttm2" },
+      { num: 6, title: "SE & Interval 95%", tab: "ttm4" },
+      { num: 7, title: "Hipotesis & Hasil Uji", tab: "ttm5" },
+      { num: 8, title: "Makna Bisnis & Praktis", tab: "ttm5" },
+      { num: 9, title: "Keterbatasan & Bias", tab: "ttm4" },
+      { num: 10, title: "Eksplorasi Data & Penutup", tab: "data" }
+    ];
+
+    // =========================================================================
+    // 2. MESIN MATEMATIKA & STATISTIKA PRESISI
+    // =========================================================================
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function fmtNum(n, dec = 0) {
+      if (isNaN(n) || n === null) return "-";
+      return n.toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    // CDF Normal Baku Phi(z) — Abramowitz & Stegun 7.1.26
+    function normalCDF(z) {
+      const sign = z < 0 ? -1 : 1;
+      const x = Math.abs(z) / Math.SQRT2;
+      const t = 1.0 / (1.0 + 0.3275911 * x);
+      const y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+      return 0.5 * (1.0 + sign * y);
+    }
+
+    function normalPDF(x, mu, sigma) {
+      const z = (x - mu) / sigma;
+      return Math.exp(-0.5 * z * z) / (sigma * Math.sqrt(2 * Math.PI));
+    }
+
+    // Log Gamma (Lanczos approximation)
+    function logGamma(z) {
+      const g = 7;
+      const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+      if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+      z -= 1;
+      let x = p[0];
+      for (let i = 1; i < g + 2; i++) x += p[i] / (z + i);
+      const t = z + g + 0.5;
+      return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+
+    // Regularized Incomplete Beta Function I_x(a, b)
+    function betacf(a, b, x) {
+      const MAXIT = 200, EPS = 3e-12, FPMIN = 1e-30;
+      let qab = a + b, qap = a + 1, qam = a - 1;
+      let c = 1, d = 1 - qab * x / qap;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      d = 1 / d;
+      let h = d;
+      for (let m = 1; m <= MAXIT; m++) {
+        let m2 = 2 * m;
+        let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        let del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+
+    function betai(a, b, x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+      if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+      return 1 - bt * betacf(b, a, 1 - x) / b;
+    }
+
+    // CDF Distribusi t Student
+    function tCDF(t, df) {
+      const x = df / (df + t * t);
+      const ib = 0.5 * betai(df / 2, 0.5, x);
+      return t >= 0 ? 1 - ib : ib;
+    }
+
+    // Inverse CDF Distribusi t (untuk t* pada CI dan uji hipotesis)
+    function tInv(p, df) {
+      let low = 0, high = 20;
+      for (let i = 0; i < 60; i++) {
+        const mid = (low + high) / 2;
+        if (tCDF(mid, df) < p) low = mid;
+        else high = mid;
+      }
+      return (low + high) / 2;
+    }
+
+    // Hitung Statistik Deskriptif Lengkap
+    function computeStats(arr) {
+      const n = arr.length;
+      const vals = arr.map(d => d.val).sort((a, b) => a - b);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const mean = sum / n;
+
+      const median = n % 2 === 0 ? (vals[n / 2 - 1] + vals[n / 2]) / 2 : vals[Math.floor(n / 2)];
+      const quantile = (p) => {
+        const pos = (n - 1) * p;
+        const base = Math.floor(pos);
+        const rest = pos - base;
+        return vals[base + 1] !== undefined ? vals[base] + rest * (vals[base + 1] - vals[base]) : vals[base];
+      };
+      const q1 = quantile(0.25);
+      const q3 = quantile(0.75);
+      const iqr = q3 - q1;
+      const min = vals[0];
+      const max = vals[n - 1];
+      const range = max - min;
+
+      let ss = 0, m3 = 0, m4 = 0;
+      for (const v of vals) {
+        const diff = v - mean;
+        ss += diff * diff;
+        m3 += Math.pow(diff, 3);
+        m4 += Math.pow(diff, 4);
+      }
+      const variance = ss / (n - 1);
+      const sd = Math.sqrt(variance);
+      const cv = (sd / mean) * 100;
+      const se = sd / Math.sqrt(n);
+
+      // Adjusted Fisher-Pearson Skewness & Excess Kurtosis
+      const skewness = (n * m3) / ((n - 1) * (n - 2) * Math.pow(sd, 3));
+      const kurtosis = ((n * (n + 1) * m4) / ((n - 1) * (n - 2) * (n - 3) * Math.pow(sd, 4))) - (3 * Math.pow(n - 1, 2)) / ((n - 2) * (n - 3));
+
+      // Tukey Outliers
+      const lowerFence = q1 - 1.5 * iqr;
+      const upperFence = q3 + 1.5 * iqr;
+      const outliers = arr.filter(d => d.val < lowerFence || d.val > upperFence);
+      const nonOutliers = arr.filter(d => d.val >= lowerFence && d.val <= upperFence);
+      const meanNoOutlier = nonOutliers.length ? nonOutliers.reduce((a, b) => a + b.val, 0) / nonOutliers.length : mean;
+
+      // Modus Kategori
+      const katCount = {};
+      arr.forEach(d => { katCount[d.kat] = (katCount[d.kat] || 0) + 1; });
+      const topKat = Object.entries(katCount).sort((a, b) => b[1] - a[1])[0];
+
+      return { n, vals, mean, median, q1, q3, iqr, min, max, range, variance, sd, cv, se, skewness, kurtosis, lowerFence, upperFence, outliers, meanNoOutlier, topKat };
+    }
+
+    // =========================================================================
+    // 3. SIMPLE RANDOM SAMPLING (SRS) & PEMBARUAN UI
+    // =========================================================================
+    function runSRS(showNotification = false) {
+      const seedVal = parseInt(document.getElementById('srs-seed-input').value) || 202501;
+      state.seed = seedVal;
+      const rng = mulberry32(seedVal);
+      const copy = [...state.population];
+      // Fisher-Yates Shuffle
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      state.sample = copy.slice(0, 30);
+      state.selectedIds = state.sample.map(d => d.id);
+      state.stats = computeStats(state.sample);
+
+      updateAllViews();
+      if (showNotification) showToast(`Berhasil mengacak 30 sampel baru (Seed: ${seedVal}).`);
+    }
+
+    function updateAllViews() {
+      const s = state.stats;
+      document.getElementById('top-N').textContent = state.population.length;
+      document.getElementById('top-n').textContent = s.n;
+      document.getElementById('top-mu0').textContent = fmtNum(state.mu0);
+      document.getElementById('top-mu0-tag').textContent = state.mu0Tag;
+      document.getElementById('ttm1-N').textContent = state.population.length;
+      document.getElementById('ttm1-n').textContent = s.n;
+      document.getElementById('ttm1-mu0').textContent = fmtNum(state.mu0);
+      document.getElementById('clt-N').textContent = state.population.length;
+      document.getElementById('subtab-N-count').textContent = state.population.length;
+
+      // TTM 2 Metrics
+      document.getElementById('m-n').textContent = s.n;
+      document.getElementById('m-mean').textContent = fmtNum(s.mean, 0);
+      document.getElementById('m-median').textContent = fmtNum(s.median, 0);
+      document.getElementById('m-modus').textContent = s.topKat ? s.topKat[0] : '-';
+      document.getElementById('m-modus-sub').textContent = s.topKat ? `${s.topKat[1]} dari ${s.n} objek` : '';
+      document.getElementById('m-sd').textContent = fmtNum(s.sd, 0);
+      document.getElementById('m-cv').textContent = `CV: ${fmtNum(s.cv, 2)}%`;
+      document.getElementById('m-min').textContent = fmtNum(s.min, 0);
+      document.getElementById('m-max').textContent = fmtNum(s.max, 0);
+      document.getElementById('m-range').textContent = fmtNum(s.range, 0);
+      document.getElementById('m-iqr').textContent = `IQR: ${fmtNum(s.iqr, 0)}`;
+      document.getElementById('m-var').textContent = fmtNum(s.variance, 0);
+      document.getElementById('m-skew').textContent = `Skew: ${fmtNum(s.skewness, 2)}`;
+      document.getElementById('m-kurt').textContent = `Ex. Kurt: ${fmtNum(s.kurtosis, 2)}`;
+
+      // Outlier comparison
+      document.getElementById('outlier-count-badge').textContent = `${s.outliers.length} Outlier`;
+      const outComp = document.getElementById('outlier-comparison');
+      if (s.outliers.length > 0) {
+        outComp.innerHTML = `
+          <div>• <strong>Dengan Outlier (n=${s.n}):</strong> Mean = <strong>${fmtNum(s.mean, 0)}</strong> | Median = <strong>${fmtNum(s.median, 0)}</strong></div>
+          <div>• <strong>Tanpa Outlier (n=${s.n - s.outliers.length}, catatan analitis):</strong> Mean = <strong>${fmtNum(s.meanNoOutlier, 0)}</strong></div>
+          <div class="text-[11px] text-amber-800 italic mt-1">*Nilai ekstrem yang sah tetap dipertahankan dalam uji hipotesis.</div>
+        `;
+      } else {
+        outComp.innerHTML = `<div>Tidak ditemukan outlier berdasarkan batas Tukey (1,5 × IQR). Mean (${fmtNum(s.mean, 0)}) dan Median (${fmtNum(s.median, 0)}) relatif stabil.</div>`;
+      }
+
+      // TTM 3
+      document.getElementById('ttm3-sd').textContent = fmtNum(s.sd, 0);
+      document.getElementById('ttm3-se').textContent = fmtNum(s.se, 0);
+
+      // TTM 4
+      const frac = ((s.n / state.population.length) * 100).toFixed(2).replace('.', ',');
+      document.getElementById('ttm4-fraction').textContent = `${s.n} / ${state.population.length} (${frac}%)`;
+      document.getElementById('ttm4-seed').textContent = state.seed;
+
+      // Render Charts & Tables
+      renderHistogram();
+      renderBoxplot();
+      renderNormalSim();
+      renderSDvsSE();
+      updateCI();
+      updateHypothesis();
+      populateFilterKategori();
+      renderDataTable();
+      renderLog();
+    }
+
+    // =========================================================================
+    // 4. TOOLTIP HELPER
+    // =========================================================================
+    const tooltip = document.getElementById('chart-tooltip');
+    function showTooltip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.min(evt.clientX + 12, window.innerWidth - 270) + 'px';
+      tooltip.style.top = (evt.clientY - 10) + 'px';
+    }
+    function hideTooltip() { tooltip.style.display = 'none'; }
+
+    // =========================================================================
+    // 5. VISUALISASI SVG PRESISI
+    // =========================================================================
+    function renderHistogram() {
+      const s = state.stats;
+      const binsCount = parseInt(document.getElementById('bin-slider').value);
+      document.getElementById('bin-val').textContent = binsCount;
+
+      const W = 540, H = 260, pad = { t: 20, r: 20, b: 40, l: 42 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const min = s.min, max = s.max + 1;
+      const binW = (max - min) / binsCount;
+      const bins = Array.from({ length: binsCount }, (_, i) => ({
+        x0: min + i * binW,
+        x1: min + (i + 1) * binW,
+        count: 0
+      }));
+      s.vals.forEach(v => {
+        const idx = Math.min(binsCount - 1, Math.floor((v - min) / binW));
+        bins[idx].count++;
+      });
+      const maxCount = Math.max(...bins.map(b => b.count), 1);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      // Grid lines
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.t + ch - (g / 4) * ch;
+        const val = Math.round((g / 4) * maxCount);
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3,3" />`;
+        svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748B">${val}</text>`;
+      }
+
+      // Bars
+      const barPxW = cw / binsCount;
+      bins.forEach((b, i) => {
+        const bh = (b.count / maxCount) * ch;
+        const x = pad.l + i * barPxW + 2;
+        const y = pad.t + ch - bh;
+        const tip = `<strong>Rentang:</strong> ${fmtNum(b.x0, 0)} – ${fmtNum(b.x1, 0)}<br/><strong>Frekuensi:</strong> ${b.count} objek`;
+        svg += `<rect x="${x}" y="${y}" width="${Math.max(barPxW - 4, 2)}" height="${bh}" rx="4" fill="#4F46E5" fill-opacity="0.82" class="hover:fill-amber-500 transition cursor-pointer" onmousemove="showTooltip(event, '${tip}')" onmouseout="hideTooltip()" />`;
+      });
+
+      // Normal curve overlay
+      let pathD = "";
+      for (let i = 0; i <= 60; i++) {
+        const xVal = min + (i / 60) * (max - min);
+        const density = normalPDF(xVal, s.mean, s.sd);
+        const scaledCount = density * s.n * binW;
+        const px = pad.l + (i / 60) * cw;
+        const py = pad.t + ch - Math.min(scaledCount / maxCount, 1.05) * ch;
+        pathD += (i === 0 ? `M ${px} ${py}` : ` L ${px} ${py}`);
+      }
+      svg += `<path d="${pathD}" fill="none" stroke="#F59E0B" stroke-width="2.5" />`;
+
+      // X-axis labels
+      [0, 0.5, 1].forEach(p => {
+        const x = pad.l + p * cw;
+        const val = min + p * (max - min);
+        svg += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#64748B">${fmtNum(val / 1000, 0)}rb</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById('histogram-container').innerHTML = svg;
+    }
+
+    function renderBoxplot() {
+      const s = state.stats;
+      const W = 540, H = 140, padL = 30, padR = 30, cw = W - padL - padR;
+      const minX = Math.min(s.min, s.lowerFence > 0 ? s.min : s.min);
+      const maxX = s.max;
+      const scale = v => padL + ((v - minX) / (maxX - minX || 1)) * cw;
+
+      const yMid = 62, boxH = 38;
+      const q1X = scale(s.q1), medX = scale(s.median), q3X = scale(s.q3), meanX = scale(s.mean);
+      const nonOutVals = s.vals.filter(v => v >= s.lowerFence && v <= s.upperFence);
+      const wMin = scale(nonOutVals[0] ?? s.min), wMax = scale(nonOutVals[nonOutVals.length - 1] ?? s.max);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      // Whiskers
+      svg += `<line x1="${wMin}" y1="${yMid}" x2="${q1X}" y2="${yMid}" stroke="#475569" stroke-width="2" />`;
+      svg += `<line x1="${q3X}" y1="${yMid}" x2="${wMax}" y2="${yMid}" stroke="#475569" stroke-width="2" />`;
+      svg += `<line x1="${wMin}" y1="${yMid - 10}" x2="${wMin}" y2="${yMid + 10}" stroke="#475569" stroke-width="2" />`;
+      svg += `<line x1="${wMax}" y1="${yMid - 10}" x2="${wMax}" y2="${yMid + 10}" stroke="#475569" stroke-width="2" />`;
+
+      // Box
+      svg += `<rect x="${q1X}" y="${yMid - boxH / 2}" width="${Math.max(q3X - q1X, 2)}" height="${boxH}" rx="4" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2" />`;
+      // Median line
+      svg += `<line x1="${medX}" y1="${yMid - boxH / 2}" x2="${medX}" y2="${yMid + boxH / 2}" stroke="#10B981" stroke-width="3" />`;
+      // Mean diamond
+      svg += `<polygon points="${meanX},${yMid - 7} ${meanX + 7},${yMid} ${meanX},${yMid + 7} ${meanX - 7},${yMid}" fill="#F59E0B" class="cursor-pointer" onmousemove="showTooltip(event, 'Mean: ${fmtNum(s.mean, 0)}')" onmouseout="hideTooltip()" />`;
+
+      // Outliers
+      s.outliers.forEach(o => {
+        const ox = scale(o.val);
+        svg += `<circle cx="${ox}" cy="${yMid}" r="5" fill="#EF4444" class="cursor-pointer" onmousemove="showTooltip(event, '<strong>Outlier:</strong> ${o.nama}<br/>Kunjungan: ${fmtNum(o.val)}')" onmouseout="hideTooltip()" />`;
+      });
+
+      // Labels
+      svg += `<text x="${q1X}" y="${yMid + 34}" text-anchor="middle" font-size="10" fill="#4F46E5">Q1: ${fmtNum(s.q1 / 1000, 0)}rb</text>`;
+      svg += `<text x="${medX}" y="${yMid - 26}" text-anchor="middle" font-size="10" font-bold fill="#10B981">Med: ${fmtNum(s.median / 1000, 0)}rb</text>`;
+      svg += `<text x="${q3X}" y="${yMid + 34}" text-anchor="middle" font-size="10" fill="#4F46E5">Q3: ${fmtNum(s.q3 / 1000, 0)}rb</text>`;
+      svg += `</svg>`;
+      document.getElementById('boxplot-container').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // 6. SIMULATOR KURVA NORMAL (TTM 3)
+    // =========================================================================
+    function syncNormalWithSample() {
+      const s = state.stats;
+      document.getElementById('sim-mu').value = Math.round(s.mean);
+      document.getElementById('sim-sigma').value = Math.round(s.sd);
+      document.getElementById('sim-a').value = Math.round(s.mean + s.sd * 0.5);
+      renderNormalSim();
+      showToast("Parameter kurva normal disinkronkan dengan sampel.");
+    }
+
+    function toggleSimB() {
+      const mode = document.getElementById('sim-mode').value;
+      document.getElementById('sim-b-wrap').classList.toggle('hidden', mode !== 'between');
+      renderNormalSim();
+    }
+
+    function renderNormalSim() {
+      const mu = parseFloat(document.getElementById('sim-mu').value);
+      const sigma = parseFloat(document.getElementById('sim-sigma').value);
+      const mode = document.getElementById('sim-mode').value;
+      const a = parseFloat(document.getElementById('sim-a').value) || mu;
+      const b = parseFloat(document.getElementById('sim-b').value) || (mu + sigma);
+      const showEmp = document.getElementById('toggle-empirical').checked;
+
+      document.getElementById('sim-mu-label').textContent = fmtNum(mu, 0);
+      document.getElementById('sim-sigma-label').textContent = fmtNum(sigma, 0);
+
+      let prob = 0, zText = "";
+      if (mode === 'lt') {
+        const z = (a - mu) / sigma;
+        prob = normalCDF(z);
+        zText = `Z = ${fmtNum(z, 2)}`;
+      } else if (mode === 'gt') {
+        const z = (a - mu) / sigma;
+        prob = 1 - normalCDF(z);
+        zText = `Z = ${fmtNum(z, 2)}`;
+      } else {
+        const lo = Math.min(a, b), hi = Math.max(a, b);
+        const z1 = (lo - mu) / sigma, z2 = (hi - mu) / sigma;
+        prob = normalCDF(z2) - normalCDF(z1);
+        zText = `Z₁=${fmtNum(z1, 2)}, Z₂=${fmtNum(z2, 2)}`;
+      }
+      document.getElementById('sim-z-out').textContent = zText;
+      document.getElementById('sim-p-out').textContent = `${fmtNum(prob, 4)} (${fmtNum(prob * 100, 2)}%)`;
+
+      // Draw SVG
+      const W = 580, H = 250, pad = { t: 25, r: 20, b: 35, l: 20 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const xMin = mu - 3.5 * sigma, xMax = mu + 3.5 * sigma;
+      const scaleX = x => pad.l + ((x - xMin) / (xMax - xMin)) * cw;
+      const maxPdf = normalPDF(mu, mu, sigma);
+      const scaleY = y => pad.t + ch - (y / maxPdf) * ch;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+
+      // Shaded area
+      let shadePath = "";
+      const steps = 120;
+      for (let i = 0; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin);
+        const inRange = (mode === 'lt' && x <= a) || (mode === 'gt' && x >= a) || (mode === 'between' && x >= Math.min(a, b) && x <= Math.max(a, b));
+        if (inRange) {
+          const px = scaleX(x), py = scaleY(normalPDF(x, mu, sigma));
+          if (!shadePath) shadePath = `M ${px} ${pad.t + ch} L ${px} ${py}`;
+          else shadePath += ` L ${px} ${py}`;
+          lastX = px;
+        }
+      }
+      if (shadePath) {
+        shadePath += ` L ${lastX} ${pad.t + ch} Z`;
+        svg += `<path d="${shadePath}" fill="#4F46E5" fill-opacity="0.28" />`;
+      }
+
+      // Main Curve
+      let curvePath = "";
+      for (let i = 0; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin);
+        const px = scaleX(x), py = scaleY(normalPDF(x, mu, sigma));
+        curvePath += (i === 0 ? `M ${px} ${py}` : ` L ${px} ${py}`);
+      }
+      svg += `<path d="${curvePath}" fill="none" stroke="#1E163E" stroke-width="2.5" />`;
+
+      // Empirical rule lines
+      if (showEmp) {
+        [-2, -1, 0, 1, 2].forEach(k => {
+          const px = scaleX(mu + k * sigma);
+          svg += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${pad.t + ch}" stroke="${k === 0 ? '#10B981' : '#CBD5E1'}" stroke-dasharray="${k === 0 ? '0' : '4,3'}" />`;
+          svg += `<text x="${px}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#64748B">${k === 0 ? 'μ' : (k > 0 ? `+${k}σ` : `${k}σ`)}</text>`;
+        });
+      }
+      svg += `</svg>`;
+      document.getElementById('normal-sim-container').innerHTML = svg;
+    }
+
+    function renderSDvsSE() {
+      const s = state.stats;
+      const W = 500, H = 180, pad = { t: 15, r: 20, b: 30, l: 20 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const xMin = s.mean - 3 * s.sd, xMax = s.mean + 3 * s.sd;
+      const scaleX = x => pad.l + ((x - xMin) / (xMax - xMin)) * cw;
+      const maxPdf = normalPDF(s.mean, s.mean, s.se);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      [
+        { sig: s.sd, color: "#4F46E5", label: "Individu (SD)" },
+        { sig: s.se, color: "#10B981", label: "Rata-rata (SE)" }
+      ].forEach(c => {
+        let d = "";
+        for (let i = 0; i <= 100; i++) {
+          const x = xMin + (i / 100) * (xMax - xMin);
+          const px = scaleX(x);
+          const py = pad.t + ch - (normalPDF(x, s.mean, c.sig) / maxPdf) * ch;
+          d += (i === 0 ? `M ${px} ${py}` : ` L ${px} ${py}`);
+        }
+        svg += `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="2.5" />`;
+      });
+      svg += `<text x="${scaleX(s.mean)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#475569">μ ≈ ${fmtNum(s.mean, 0)}</text>`;
+      svg += `</svg>`;
+      document.getElementById('sd-vs-se-container').innerHTML = svg;
+    }
+
+    // Simulator CLT
+    function runCLTSimulation() {
+      const nSim = parseInt(document.getElementById('clt-n').value);
+      const reps = parseInt(document.getElementById('clt-reps').value);
+      const popVals = state.population.map(d => d.val);
+      const N = popVals.length;
+      const popMean = popVals.reduce((a, b) => a + b, 0) / N;
+      const popSD = Math.sqrt(popVals.reduce((a, b) => a + (b - popMean) ** 2, 0) / N);
+      const theoSE = popSD / Math.sqrt(nSim);
+
+      const means = [];
+      for (let r = 0; r < reps; r++) {
+        // Partial Fisher-Yates for nSim
+        let sum = 0;
+        const indices = new Set();
+        while (indices.size < nSim) {
+          indices.add(Math.floor(Math.random() * N));
+        }
+        indices.forEach(idx => { sum += popVals[idx]; });
+        means.push(sum / nSim);
+      }
+      const simMean = means.reduce((a, b) => a + b, 0) / reps;
+      const simSD = Math.sqrt(means.reduce((a, b) => a + (b - simMean) ** 2, 0) / reps);
+
+      // Draw CLT Histogram
+      const W = 500, H = 170, pad = { t: 15, r: 15, b: 25, l: 15 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const min = Math.min(...means), max = Math.max(...means) + 1;
+      const binsCount = 18, binW = (max - min) / binsCount;
+      const bins = Array(binsCount).fill(0);
+      means.forEach(m => { bins[Math.min(binsCount - 1, Math.floor((m - min) / binW))]++; });
+      const maxB = Math.max(...bins, 1);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      const bw = cw / binsCount;
+      bins.forEach((c, i) => {
+        const bh = (c / maxB) * ch;
+        svg += `<rect x="${pad.l + i * bw + 1}" y="${pad.t + ch - bh}" width="${Math.max(bw - 2, 1)}" height="${bh}" rx="2" fill="#10B981" fill-opacity="0.75" />`;
+      });
+      svg += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#475569">Rata-rata Simulasi: ${fmtNum(simMean, 0)}</text>`;
+      svg += `</svg>`;
+      document.getElementById('clt-container').innerHTML = svg;
+      document.getElementById('clt-summary').innerHTML = `
+        <strong>Hasil ${fmtNum(reps)} Resamples (n=${nSim}):</strong> SD Simulasi = <strong>${fmtNum(simSD, 0)}</strong> vs SE Teoritis (σ/√n) = <strong>${fmtNum(theoSE, 0)}</strong>.
+      `;
+    }
+
+    // =========================================================================
+    // 7. INTERVAL KEPERCAYAAN (TTM 4)
+    // =========================================================================
+    function setConfLevel(lvl) {
+      state.confLevel = lvl;
+      [90, 95, 99].forEach(p => {
+        const btn = document.getElementById(`ci-btn-${p}`);
+        if (p === Math.round(lvl * 100)) btn.className = "px-2.5 py-1 text-xs font-semibold rounded-md bg-indigo-600 text-white";
+        else btn.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600";
+      });
+      updateCI();
+    }
+
+    function updateCI() {
+      const s = state.stats;
+      const df = s.n - 1;
+      const alpha = 1 - state.confLevel;
+      const tStar = tInv(1 - alpha / 2, df);
+      const moe = tStar * s.se;
+      const lower = s.mean - moe;
+      const upper = s.mean + moe;
+
+      document.getElementById('ci-tstar').textContent = fmtNum(tStar, 3);
+      document.getElementById('ci-se').textContent = fmtNum(s.se, 0);
+      document.getElementById('ci-moe').textContent = `± ${fmtNum(moe, 0)}`;
+      document.getElementById('ci-range').textContent = `${fmtNum(lower, 0)} – ${fmtNum(upper, 0)}`;
+
+      const pct = Math.round(state.confLevel * 100);
+      const includesMu0 = state.mu0 >= lower && state.mu0 <= upper;
+      document.getElementById('ci-interpretation').innerHTML = `
+        <strong>Interpretasi Baku (${pct}% CI):</strong> Dengan tingkat kepercayaan ${pct}%, rata-rata kunjungan populasi (μ) diestimasi berada di antara <strong>${fmtNum(lower, 0)}</strong> hingga <strong>${fmtNum(upper, 0)}</strong> kunjungan.
+        <span class="block mt-1 text-xs text-slate-600">Catatan: ${pct}% adalah sifat prosedur sampling (jika diulang, ~${pct}% interval mencakup μ), <em>bukan</em> berarti ${pct}% objek wisata berada di rentang ini. Nilai patokan μ₀ (${fmtNum(state.mu0)}) <strong>${includesMu0 ? 'berada di dalam' : 'berada di luar'}</strong> interval.</span>
+      `;
+
+      // SVG CI Line
+      const W = 540, H = 95, padL = 30, padR = 30, cw = W - padL - padR;
+      const minV = Math.min(lower, state.mu0) - moe * 0.3;
+      const maxV = Math.max(upper, state.mu0) + moe * 0.3;
+      const sc = v => padL + ((v - minV) / (maxV - minV || 1)) * cw;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      svg += `<line x1="${sc(lower)}" y1="45" x2="${sc(upper)}" y2="45" stroke="#4F46E5" stroke-width="5" stroke-linecap="round" />`;
+      svg += `<circle cx="${sc(s.mean)}" cy="45" r="6" fill="#10B981" />`;
+      svg += `<line x1="${sc(state.mu0)}" y1="20" x2="${sc(state.mu0)}" y2="70" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="4,3" />`;
+      svg += `<text x="${sc(state.mu0)}" y="14" text-anchor="middle" font-size="10" font-bold fill="#D97706">μ₀ = ${fmtNum(state.mu0)}</text>`;
+      svg += `<text x="${sc(lower)}" y="68" text-anchor="middle" font-size="10" fill="#475569">${fmtNum(lower, 0)}</text>`;
+      svg += `<text x="${sc(upper)}" y="68" text-anchor="middle" font-size="10" fill="#475569">${fmtNum(upper, 0)}</text>`;
+      svg += `</svg>`;
+      document.getElementById('ci-chart-container').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // 8. PENGUJIAN HIPOTESIS SATU SAMPEL (TTM 5)
+    // =========================================================================
+    function syncMu0FromHyp() {
+      const val = parseFloat(document.getElementById('hyp-mu0').value);
+      if (!isNaN(val)) {
+        state.mu0 = val;
+        document.getElementById('top-mu0').textContent = fmtNum(val);
+        document.getElementById('ttm1-mu0').textContent = fmtNum(val);
+        updateCI();
+        updateHypothesis();
+      }
+    }
+
+    function updateHypothesis() {
+      const s = state.stats;
+      const mu0 = state.mu0;
+      const tail = document.getElementById('hyp-tail').value;
+      const alpha = parseFloat(document.getElementById('hyp-alpha').value);
+      const df = s.n - 1;
+      const tStat = (s.mean - mu0) / s.se;
+
+      let pVal = 1, h0Txt = "", h1Txt = "";
+      if (tail === 'two') {
+        pVal = 2 * (1 - tCDF(Math.abs(tStat), df));
+        h0Txt = `H₀: μ = ${fmtNum(mu0)}`;
+        h1Txt = `H₁: μ ≠ ${fmtNum(mu0)}`;
+      } else if (tail === 'right') {
+        pVal = 1 - tCDF(tStat, df);
+        h0Txt = `H₀: μ ≤ ${fmtNum(mu0)}`;
+        h1Txt = `H₁: μ > ${fmtNum(mu0)}`;
+      } else {
+        pVal = tCDF(tStat, df);
+        h0Txt = `H₀: μ ≥ ${fmtNum(mu0)}`;
+        h1Txt = `H₁: μ < ${fmtNum(mu0)}`;
+      }
+
+      const cohenD = (s.mean - mu0) / s.sd;
+      const diffPct = ((s.mean - mu0) / mu0) * 100;
+      const reject = pVal <= alpha;
+
+      document.getElementById('hyp-h0-text').textContent = h0Txt;
+      document.getElementById('hyp-h1-text').textContent = h1Txt;
+      document.getElementById('hyp-df').textContent = df;
+      document.getElementById('hyp-tstat').textContent = fmtNum(tStat, 3);
+      document.getElementById('hyp-pval').textContent = pVal < 0.0001 ? "< 0,0001" : fmtNum(pVal, 4);
+      document.getElementById('hyp-cohen').textContent = fmtNum(cohenD, 2);
+      document.getElementById('hyp-diff-pct').textContent = `${diffPct >= 0 ? '+' : ''}${fmtNum(diffPct, 1)}%`;
+
+      const decBox = document.getElementById('hyp-decision-box');
+      const decTitle = document.getElementById('hyp-decision-title');
+      const decDesc = document.getElementById('hyp-decision-desc');
+      if (reject) {
+        decBox.className = "card p-4 border-2 border-rose-500 bg-rose-50/60";
+        decTitle.className = "text-lg font-extrabold mt-1 text-rose-700";
+        decTitle.textContent = "TOLAK H₀ (Signifikan)";
+        decDesc.textContent = `Karena p-value (${fmtNum(pVal, 4)}) ≤ α (${alpha}), terdapat bukti statistik yang cukup untuk mendukung H₁.`;
+      } else {
+        decBox.className = "card p-4 border-2 border-emerald-500 bg-emerald-50/60";
+        decTitle.className = "text-lg font-extrabold mt-1 text-emerald-700";
+        decTitle.textContent = "GAGAL MENOLAK H₀";
+        decDesc.textContent = `Karena p-value (${fmtNum(pVal, 4)}) > α (${alpha}), bukti sampel belum cukup untuk menolak H₀ (bukan berarti H₀ pasti benar).`;
+      }
+
+      // Template Pelaporan
+      const tStar95 = tInv(0.975, df);
+      const ciL = s.mean - tStar95 * s.se, ciU = s.mean + tStar95 * s.se;
+      document.getElementById('hyp-report-template').innerHTML = `
+        "Rata-rata kunjungan sampel adalah ${fmtNum(s.mean, 0)} (SD = ${fmtNum(s.sd, 0)}). Uji t satu sampel menunjukkan hasil ${reject ? 'signifikan' : 'tidak signifikan'} terhadap patokan ${fmtNum(mu0)}, t(${df}) = ${fmtNum(tStat, 2)}, p = ${pVal < 0.0001 ? '< 0,0001' : fmtNum(pVal, 4)}; CI 95% [${fmtNum(ciL, 0)} – ${fmtNum(ciU, 0)}]."
+      `;
+      document.getElementById('hyp-practical-note').innerHTML = `
+        <strong>Signifikansi Praktis:</strong> Ukuran efek Cohen's d = ${fmtNum(Math.abs(cohenD), 2)} (${Math.abs(cohenD) < 0.2 ? 'kecil' : Math.abs(cohenD) < 0.5 ? 'sedang' : 'besar'}). Selisih sampel sebesar ${fmtNum(s.mean - mu0, 0)} kunjungan (${fmtNum(diffPct, 1)}%) perlu dinilai bersama biaya operasional sebelum mengambil kebijakan permanen.
+      `;
+
+      // Render Kurva Distribusi t
+      const W = 540, H = 220, pad = { t: 20, r: 20, b: 30, l: 20 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const tMin = -4, tMax = 4;
+      const scX = t => pad.l + ((t - tMin) / (tMax - tMin)) * cw;
+      const scY = y => pad.t + ch - (y / 0.42) * ch;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">`;
+      let curve = "";
+      for (let i = 0; i <= 100; i++) {
+        const t = tMin + (i / 100) * (tMax - tMin);
+        const y = normalPDF(t, 0, 1); // Visualisasi kurva t mendekati normal
+        curve += (i === 0 ? `M ${scX(t)} ${scY(y)}` : ` L ${scX(t)} ${scY(y)}`);
+      }
+      svg += `<path d="${curve}" fill="none" stroke="#1E163E" stroke-width="2.5" />`;
+
+      // Garis t-hitung
+      const clampedT = Math.max(tMin + 0.1, Math.min(tMax - 0.1, tStat));
+      svg += `<line x1="${scX(clampedT)}" y1="${pad.t}" x2="${scX(clampedT)}" y2="${pad.t + ch}" stroke="#EF4444" stroke-width="2.5" />`;
+      svg += `<text x="${scX(clampedT)}" y="${pad.t - 5}" text-anchor="middle" font-size="10" font-bold fill="#EF4444">t = ${fmtNum(tStat, 2)}</text>`;
+      svg += `<text x="${scX(0)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748B">0</text>`;
+      svg += `</svg>`;
+      document.getElementById('ttest-chart-container').innerHTML = svg;
+    }
+
+    // =========================================================================
+    // 9. EKSPLORASI DATA MENTAH, IMPOR & EKSPOR
+    // =========================================================================
+    function populateFilterKategori() {
+      const sel = document.getElementById('filter-kategori');
+      const kats = [...new Set(state.population.map(d => d.kat))];
+      sel.innerHTML = `<option value="">Semua Kategori</option>` + kats.map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+
+    function switchDataSubTab(sub) {
+      state.dataSubTab = sub;
+      ['full', 'sample', 'log'].forEach(t => {
+        const btn = document.getElementById(`subtab-${t}`);
+        btn.className = t === sub ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-[#1E163E] shadow-sm" : "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600";
+      });
+      document.getElementById('data-controls').classList.toggle('hidden', sub === 'log');
+      document.getElementById('data-table-wrap').classList.toggle('hidden', sub === 'log');
+      document.getElementById('data-log-wrap').classList.toggle('hidden', sub !== 'log');
+      if (sub !== 'log') renderDataTable();
+    }
+
+    function renderDataTable() {
+      const q = document.getElementById('search-data').value.toLowerCase();
+      const kat = document.getElementById('filter-kategori').value;
+      const sort = document.getElementById('sort-data').value;
+      const outIds = new Set(state.stats.outliers.map(o => o.id));
+      const selIds = new Set(state.selectedIds);
+
+      let rows = state.dataSubTab === 'sample' ? [...state.sample] : [...state.population];
+      if (q) rows = rows.filter(r => r.id.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q) || r.kab.toLowerCase().includes(q));
+      if (kat) rows = rows.filter(r => r.kat === kat);
+      if (sort === 'val-desc') rows.sort((a, b) => b.val - a.val);
+      else if (sort === 'val-asc') rows.sort((a, b) => a.val - b.val);
+      else rows.sort((a, b) => a.id.localeCompare(b.id));
+
+      const tbody = document.getElementById('data-table-body');
+      tbody.innerHTML = rows.map(r => {
+        const isSamp = selIds.has(r.id);
+        const isOut = outIds.has(r.id);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-mono font-semibold text-slate-700">${r.id}</td>
+            <td class="p-2.5 font-medium text-[#1E163E]">${r.nama}</td>
+            <td class="p-2.5 text-slate-600">${r.kab}</td>
+            <td class="p-2.5 text-slate-600">${r.kat}</td>
+            <td class="p-2.5 text-right font-mono font-bold text-slate-800">${fmtNum(r.val)}</td>
+            <td class="p-2.5 text-center space-x-1">
+              ${isSamp ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Sampel</span>' : ''}
+              ${isOut ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Outlier</span>' : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderLog() {
+      document.getElementById('log-summary').textContent = `Pengacakan dilakukan menggunakan algoritma Fisher-Yates dengan PRNG Mulberry32 (Seed = ${state.seed}) tanpa pengembalian dari N = ${state.population.length} unit populasi menjadi n = 30 unit sampel.`;
+      document.getElementById('log-ids').textContent = state.selectedIds.join(', ');
+    }
+
+    function copySelectedIDs() {
+      const el = document.createElement('textarea');
+      el.value = state.selectedIds.join(', ');
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast("Daftar 30 ID sampel berhasil disalin ke clipboard.");
+    }
+
+    function exportSampleCSV() {
+      const s = state.stats;
+      let csv = "ID,Nama_Objek,Kabupaten_Kota,Kategori,Jumlah_Kunjungan\n";
+      state.sample.forEach(r => {
+        csv += `"${r.id}","${r.nama}","${r.kab}","${r.kat}",${r.val}\n`;
+      });
+      csv += `\nRINGKASAN STATISTIK (n=${s.n}, Seed=${state.seed})\n`;
+      csv += `Mean,${s.mean.toFixed(2)}\nMedian,${s.median.toFixed(2)}\nSD,${s.sd.toFixed(2)}\nSE,${s.se.toFixed(2)}\n`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `Sampel_30_Kelompok1_Seed_${state.seed}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File CSV 30 sampel & ringkasan statistik diunduh.");
+    }
+
+    // Impor CSV / Paste
+    function handleCSVFile(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('raw-paste-input').value = e.target.result;
+        parseRawInput();
+      };
+      reader.readAsText(file);
+    }
+
+    function parseRawInput() {
+      const raw = document.getElementById('raw-paste-input').value.trim();
+      if (!raw) return showToast("Tempel data terlebih dahulu.");
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      const first = lines[0];
+      const delim = first.includes('\t') ? '\t' : (first.includes(';') ? ';' : ',');
+      const rows = lines.map(l => l.split(delim).map(c => c.trim().replace(/^"|"$/g, '')));
+      state.parsedRawRows = rows;
+
+      const headers = rows[0];
+      ['map-id', 'map-name', 'map-kab', 'map-kat', 'map-val'].forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = headers.map((h, i) => `<option value="${i}" ${i === Math.min(idx, headers.length - 1) ? 'selected' : ''}>${h || 'Kolom ' + (i + 1)}</option>`).join('');
+      });
+      document.getElementById('detected-rows-count').textContent = rows.length - 1;
+      document.getElementById('column-mapper').classList.remove('hidden');
+    }
+
+    function applyImportedData() {
+      const iId = parseInt(document.getElementById('map-id').value);
+      const iName = parseInt(document.getElementById('map-name').value);
+      const iKab = parseInt(document.getElementById('map-kab').value);
+      const iKat = parseInt(document.getElementById('map-kat').value);
+      const iVal = parseInt(document.getElementById('map-val').value);
+
+      const newPop = [];
+      for (let i = 1; i < state.parsedRawRows.length; i++) {
+        const r = state.parsedRawRows[i];
+        const val = parseFloat((r[iVal] || '').replace(/[^0-9.-]/g, ''));
+        if (!isNaN(val)) {
+          newPop.push({
+            id: r[iId] || `ROW-${i}`,
+            nama: r[iName] || `Objek ${i}`,
+            kab: r[iKab] || '-',
+            kat: r[iKat] || 'Umum',
+            val
+          });
+        }
+      }
+      if (newPop.length < 60) {
+        return showToast(`Minimal 60 unit valid diperlukan (terdeteksi ${newPop.length}).`);
+      }
+      state.population = newPop;
+      state.isSimulated = false;
+      document.getElementById('status-badge').textContent = "DATA ASLI TERMUAT";
+      document.getElementById('status-badge').className = "px-2 py-0.5 rounded font-bold bg-emerald-600 text-white text-[11px] uppercase tracking-wide";
+      document.getElementById('status-desc').textContent = `Dataset resmi berhasil dimuat (N = ${newPop.length} unit observasi valid).`;
+      closeModal('modal-import');
+      runSRS(true);
+    }
+
+    function saveMetadata() {
+      const lembaga = document.getElementById('meta-lembaga').value;
+      const tahun = document.getElementById('meta-tahun').value;
+      const url = document.getElementById('meta-url').value;
+      const mu0 = parseFloat(document.getElementById('meta-mu0').value) || 50000;
+      const tag = document.getElementById('meta-mu0-tag').value;
+
+      state.mu0 = mu0;
+      state.mu0Tag = tag;
+      document.getElementById('ttm1-sumber').textContent = lembaga;
+      document.getElementById('ttm1-periode').textContent = tahun;
+      document.getElementById('top-periode').textContent = `${tahun} (Seragam)`;
+      document.getElementById('ttm1-url').textContent = url;
+      document.getElementById('hyp-mu0').value = mu0;
+
+      closeModal('modal-metadata');
+      updateAllViews();
+      showToast("Metadata & nilai pembanding μ₀ diperbarui.");
+    }
+
+    // =========================================================================
+    // 10. NAVIGASI TAB, MODE SLIDE & MODAL
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      ['ttm1', 'ttm2', 'ttm3', 'ttm4', 'ttm5', 'data'].forEach(id => {
+        document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== tabId);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabId;
+        btn.className = `tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition ${active ? 'tab-active' : 'tab-inactive'}`;
+      });
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const isSlide = mode === 'slide';
+      document.getElementById('nav-modul').classList.toggle('hidden', isSlide);
+      document.getElementById('nav-slide').classList.toggle('hidden', !isSlide);
+      document.getElementById('nav-slide').classList.toggle('flex', isSlide);
+      document.getElementById('btn-mode-modul').className = `px-3 py-1.5 text-xs font-semibold rounded-md transition ${!isSlide ? 'bg-indigo-600 text-white' : 'text-slate-200 hover:text-white'}`;
+      document.getElementById('btn-mode-slide').className = `px-3 py-1.5 text-xs font-semibold rounded-md transition ${isSlide ? 'bg-indigo-600 text-white' : 'text-slate-200 hover:text-white'}`;
+      if (isSlide) goToSlide(state.currentSlide);
+    }
+
+    function goToSlide(num) {
+      state.currentSlide = num;
+      const cfg = SLIDES_CONFIG.find(s => s.num === num);
+      if (cfg) switchTab(cfg.tab);
+      document.getElementById('slide-counter').textContent = `${num} / 10`;
+      const pills = document.getElementById('slide-pills');
+      pills.innerHTML = SLIDES_CONFIG.map(s => `
+        <button onclick="goToSlide(${s.num})" class="px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 transition ${s.num === num ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}" title="${s.title}">
+          ${s.num}. ${s.title}
+        </button>
+      `).join('');
+    }
+    function prevSlide() { if (state.currentSlide > 1) goToSlide(state.currentSlide - 1); }
+    function nextSlide() { if (state.currentSlide < 10) goToSlide(state.currentSlide + 1); }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+
+    // Inisialisasi saat halaman dimuat
+    window.onload = function() {
+      runSRS(false);
+    };
+  </script>
+</body>
+</html>
