@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff4f8">
+  <title>Learning Subject | Haznina Zalfa Triananda</title>
+  <style>
+    :root {
+      --pink-50: #fff7fa;
+      --pink-100: #fceef4;
+      --pink-200: #f8d9e7;
+      --pink-300: #f4bfd6;
+      --pink-500: #e783b2;
+      --pink-600: #d96b9e;
+      --pink-700: #b64f7d;
+      --ink: #493442;
+      --muted: #8c7180;
+      --white: #ffffff;
+      --line: #f1dce6;
+      --shadow: 0 12px 35px rgba(160, 91, 124, .09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #fff8fb 0%, #fff 58%, #fff8fb 100%);
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      height: 70px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(20px, 6vw, 84px); background: rgba(255,255,255,.88);
+      border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+      backdrop-filter: blur(12px);
+    }
+    .brand { font-weight: 800; color: var(--pink-700); letter-spacing: -.4px; }
+    .nav { color: var(--muted); font-size: 14px; }
+    .nav a:hover { color: var(--pink-700); }
+    .hero {
+      max-width: 1120px; margin: 0 auto; padding: 66px 24px 34px;
+      display: grid; grid-template-columns: 1.35fr .65fr; gap: 32px; align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex; padding: 9px 15px; border-radius: 99px;
+      color: var(--pink-700); background: var(--pink-100); font-weight: 700; font-size: 13px;
+    }
+    h1 { font-size: clamp(36px, 5vw, 58px); line-height: 1.08; letter-spacing: -2px; margin: 18px 0 14px; }
+    h1 span { color: var(--pink-600); }
+    .intro { color: var(--muted); font-size: 17px; line-height: 1.75; max-width: 650px; margin: 0; }
+    .summary {
+      border: 1px solid var(--line); border-radius: 24px; padding: 25px;
+      background: linear-gradient(145deg, #fff, #fff0f6); box-shadow: var(--shadow);
+    }
+    .summary-number { font-size: 42px; font-weight: 800; color: var(--pink-600); line-height: 1; }
+    .summary-label { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .summary-note { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    main { max-width: 1120px; margin: 0 auto; padding: 16px 24px 80px; }
+    .section-heading { display: flex; justify-content: space-between; gap: 16px; align-items: end; margin: 12px 0 22px; }
+    h2 { margin: 0; font-size: 25px; letter-spacing: -.6px; }
+    .section-heading p { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+    .subject-list { display: grid; gap: 13px; }
+    details.subject {
+      background: var(--white); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 5px 18px rgba(160, 91, 124, .045); overflow: hidden;
+      transition: box-shadow .2s, border-color .2s;
+    }
+    details.subject[open] { border-color: var(--pink-300); box-shadow: var(--shadow); }
+    summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 15px;
+      padding: 19px 21px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .number {
+      width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+      flex: 0 0 42px; background: var(--pink-100); color: var(--pink-700); font-weight: 800;
+    }
+    .subject-name { flex: 1; font-weight: 750; line-height: 1.45; }
+    .subject-caption { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 3px; }
+    .chevron { color: var(--pink-600); font-size: 22px; transition: transform .2s; }
+    details[open] .chevron { transform: rotate(90deg); }
+    .subsections { padding: 0 21px 20px 78px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .subsection {
+      border: 1px solid var(--line); background: #fffbfd; border-radius: 14px; padding: 16px;
+      min-height: 112px;
+    }
+    .subsection-title { display: flex; align-items: center; gap: 8px; color: var(--pink-700); font-weight: 750; font-size: 14px; }
+    .subsection p { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .empty { display: inline-block; margin-top: 10px; color: #a58b98; font-size: 11px; background: #fff1f6; padding: 5px 8px; border-radius: 7px; }
+    footer { text-align: center; color: #a58b98; font-size: 12px; padding: 22px; border-top: 1px solid var(--line); }
+    @media (max-width: 700px) {
+      .topbar { height: 60px; }
+      .hero { grid-template-columns: 1fr; padding-top: 42px; }
+      .summary { max-width: none; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .subsections { grid-template-columns: 1fr; padding-left: 21px; }
+      summary { padding: 16px; }
+      h1 { letter-spacing: -1.3px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">Haznina.</a>
+    <nav class="nav"><a href="index.html">Kembali ke Personal Website</a></nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">My Academic Space</span>
+      <h1>Learning <span>Subject.</span></h1>
+      <p class="intro">Ruang untuk menyimpan dan mengelola materi perkuliahan, tugas, serta studi kasus dari setiap mata kuliah yang sedang saya pelajari.</p>
+    </div>
+    <aside class="summary">
+      <div class="summary-number">08</div>
+      <div class="summary-label">Mata kuliah</div>
+      <div class="summary-note">Pilih salah satu mata kuliah untuk melihat bagian materi perkuliahan dan tugas &amp; studi kasus.</div>
+    </aside>
+  </section>
+
+  <main>
+    <div class="section-heading">
+      <div>
+        <h2>My Subjects</h2>
+        <p>Daftar mata kuliah dan ruang belajar.</p>
+      </div>
+    </div>
+    <div class="subject-list">
+      <details class="subject">
+        <summary><span class="number">01</span><span class="subject-name">Perilaku Konsumen<span class="subject-caption">Consumer Behavior</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Perilaku Konsumen.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">02</span><span class="subject-name">Manajemen Strategik<span class="subject-caption">Strategic Management</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Manajemen Strategik.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">03</span><span class="subject-name">Manajemen Keuangan<span class="subject-caption">Financial Management</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Manajemen Keuangan.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">04</span><span class="subject-name">Statistik Bisnis dan Analitika Data<span class="subject-caption">Business Statistics &amp; Data Analytics</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Statistik Bisnis dan Analitika Data.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">05</span><span class="subject-name">Analitika Bisnis, Artificial Intelligence dan Visualisasi Data<span class="subject-caption">Business Analytics, AI &amp; Data Visualization</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Analitika Bisnis, AI, dan Visualisasi Data.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">06</span><span class="subject-name">Manajemen Perubahan<span class="subject-caption">Change Management</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Manajemen Perubahan.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">07</span><span class="subject-name">Sistem Informasi Manajemen<span class="subject-caption">Management Information Systems</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Sistem Informasi Manajemen.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+      <details class="subject">
+        <summary><span class="number">08</span><span class="subject-name">Manajemen Rantai Pasok<span class="subject-caption">Supply Chain Management</span></span><span class="chevron">›</span></summary>
+        <div class="subsections">
+          <section class="subsection"><div class="subsection-title">📚 Materi Perkuliahan</div><p>Kumpulan materi dan bahan pembelajaran Manajemen Rantai Pasok.</p><span class="empty">Belum ada file ditambahkan</span></section>
+          <section class="subsection"><div class="subsection-title">📝 Tugas &amp; Studi Kasus</div><p>Tempat menyimpan tugas, analisis, dan studi kasus mata kuliah.</p><span class="empty">Belum ada file ditambahkan</span></section>
+        </div>
+      </details>
+    </div>
+  </main>
+  <footer>© 2026 Haznina Zalfa Triananda · Learning Subject</footer>
+</body>
+</html>
